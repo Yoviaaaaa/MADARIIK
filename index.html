@@ -34,6 +34,9 @@
         <button class="nav-link active" type="button" data-scroll="welcome">
           الرئيسية
         </button>
+        <button class="nav-link" type="button" data-scroll="newsletters">
+          الخدمات المكتبية
+        </button>
         <button class="nav-link" type="button" data-scroll="news">
           نشرة المسابقات
         </button>
@@ -75,6 +78,9 @@
       </div>
       <button class="dashboard-link active" type="button" data-scroll="welcome">
         <i class="fas fa-house"></i><span>الرئيسية</span>
+      </button>
+      <button class="dashboard-link" type="button" data-scroll="newsletters">
+        <i class="fas fa-book-open"></i><span>الخدمات المكتبية</span>
       </button>
       <button class="dashboard-link" type="button" data-scroll="news">
         <i class="fas fa-newspaper"></i><span>نشرة المسابقات</span>
@@ -250,22 +256,25 @@
             <article class="post-item">
               <i class="fas fa-trophy"></i>
               <div>
-                <time>مسابقة حالية</time>
-                <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+                <time>إعلان مسابقة</time>
+                <p>
+                  تتشرف المدرسة بالإعلان عن مسابقة لتسميع القرآن الكريم, لمعرفة
+                  التفاصيل يرجى التوجه للمسؤولين من أسرة المكتبة
+                </p>
               </div>
             </article>
             <article class="post-item">
               <i class="fas fa-calendar-days"></i>
               <div>
                 <time>موعد جديد</time>
-                <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+                <p>تم تأجيل مسابقة النحو للطلاب حتى إشعار آخر</p>
               </div>
             </article>
             <article class="post-item">
               <i class="fas fa-award"></i>
               <div>
                 <time>نتيجة المسابقة</time>
-                <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+                <p>تم الإعلان عن نتائج مسابقة أوائل الطلاب , مبارك للفائزين.</p>
               </div>
             </article>
           </div>
@@ -294,7 +303,14 @@
               </button>
             </div>
           </div>
-          <div class="gallery-track" aria-live="polite"></div>
+          <div
+            class="gallery-viewport"
+            role="region"
+            aria-roledescription="carousel"
+            aria-label="معرض الأعمال"
+          >
+            <div class="gallery-track" aria-live="polite"></div>
+          </div>
         </section>
       </div>
 
