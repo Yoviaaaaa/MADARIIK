@@ -11,7 +11,6 @@ const dashboardOverlay = document.querySelector(".dashboard-overlay");
 const backToTop = document.querySelector(".back-to-top");
 const themeToggle = document.querySelector(".theme-toggle");
 const themeStorageKey = "maktaba-color-mode";
-const siteTitle = document.title;
 
 function applyTheme(theme) {
   const isDark = theme === "dark";
@@ -101,35 +100,19 @@ function openDashboard() {
   }
 }
 
-function leaveProjectUrl() {
-  document.title = siteTitle;
-  if (window.location.hash.startsWith("#project/")) {
-    history.pushState(
-      null,
-      "",
-      window.location.pathname + window.location.search,
-    );
-  }
-}
-
-function showView(viewId, navId = viewId) {
-  if (viewId !== "project") leaveProjectUrl();
+function showView(viewId) {
   document.body.classList.add("view-mode");
   viewSections.forEach((section) => {
     const isActive = section.id === viewId;
     section.classList.toggle("active", isActive);
     section.setAttribute("aria-hidden", String(!isActive));
   });
-  setActiveNavigation(navId);
+  setActiveNavigation(viewId);
   closeDashboard();
-  window.scrollTo({
-    top: 0,
-    behavior: viewId === "project" ? "instant" : "smooth",
-  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function showScrollSection(sectionId, restoreTop) {
-  leaveProjectUrl();
+function showScrollSection(sectionId) {
   document.body.classList.remove("view-mode");
   viewSections.forEach((section) => {
     section.classList.remove("active");
@@ -146,8 +129,8 @@ function showScrollSection(sectionId, restoreTop) {
           .height || 0;
       const targetTop = sectionId === "welcome" ? 0 : section.offsetTop;
       window.scrollTo({
-        top: restoreTop ?? targetTop,
-        behavior: restoreTop === undefined ? "smooth" : "instant",
+        top: targetTop,
+        behavior: "smooth",
       });
     }
   });
@@ -213,125 +196,155 @@ window.addEventListener("resize", () => {
   if (window.innerWidth > 1024) closeDashboard();
 });
 
-// Works showcase. Content lives in projects.js.
-const projects = window.PROJECTS || [];
-const worksViewport = document.querySelector(".gallery-viewport");
-const worksTrack = document.querySelector(".gallery-track");
+// Replace the placeholder media URLs and project details when they are ready.
+const galleryItems = [
+  {
+    type: "image",
+    url: "Assets/Work/1.jpeg",
+    title: "ركن شارك بفكرك",
+    description:
+      "مساحة تفاعلية تعرض إبداعات الطلاب وأفكارهم، وتشجعهم على المشاركة والتعبير عن آرائهم.",
+  },
+  {
+    type: "image",
+    url: "Assets/Work/14.jpeg",
+    title: "المجسم التفاعلي للمكتبة",
+    description:
+      "نفذنا مجسمًا لمكتبة حديثة تضم: الكتب, المجلات, الروايات, أرفف المكتبة. فكرته توضيح شكل المكتبة وإمكانياتها بطريقة بصرية ملموسة.",
+  },
+  {
+    type: "image",
+    url: "Assets/Work/8.jpeg",
+    title: "المطويات واللافتات",
+    description:
+      "اشتغلنا على مواد تعريفية وتوعوية، منها: مطوية عن المكتبة وخدماتها, مطويات عن القراءة, مطويات عن أختام التعلم, لافتات وملصقات للدعاية للأنشطة.",
+  },
+  {
+    type: "image",
+    url: "Assets/Work/5.jpeg",
+    title: "ملف الإنجازات",
+    description:
+      "جهزنا ملفًا ورقيًا يوثق رحلة الفريق، ويضم من نحن, الرؤية والرسالة والأهداف, توزيع المسؤوليات, صور الأنشطة والتنفيذ, المطويات واللافتات, المجسم, المبادرات والمشروعات, التفاعل والنتائج التحديات التي واجهتنا وكيف تعاملنا معها",
+  },
+  {
+    type: "image",
+    url: "Assets/Work/2.jpeg ",
+    title: "بعض الأعمال و الأنشطة الأخرى",
+
+  },
+  {
+    type: "image",
+    url: "Assets/Work/3.jpeg ",
+    title: "بعض الأعمال و الأنشطة الأخرى",
+
+  },
+  {
+    type: "image",
+    url: "Assets/Work/6.jpeg ",
+    title: "بعض الأعمال و الأنشطة الأخرى",
+
+  },
+  {
+    type: "image",
+    url: "Assets/Work/7.jpeg ",
+    title: "بعض الأعمال و الأنشطة الأخرى",
+
+  },
+  {
+    type: "image",
+    url: "Assets/Work/9.jpeg ",
+    title: "بعض الأعمال و الأنشطة الأخرى",
+
+  },
+  {
+    type: "image",
+    url: "Assets/Work/10.jpeg ",
+    title: "بعض الأعمال و الأنشطة الأخرى",
+
+  },
+];
+
 let galleryIndex = 0;
-let galleryReturnScroll = null;
-let lastProjectId = null;
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text) node.textContent = text;
-  return node;
-}
-
-function icon(name) {
-  const node = el("i", `fas fa-${name}`);
-  node.setAttribute("aria-hidden", "true");
-  return node;
-}
-
-function placeholder(type, caption) {
-  const box = el("div", "gallery-placeholder");
-  box.append(
-    icon(type === "video" ? "video" : "image"),
-    el("span", "", caption),
-    el(
-      "small",
-      "",
-      type === "video" ? "مكان مخصص للفيديو" : "مكان مخصص للصورة",
-    ),
-  );
-  return box;
-}
-
-function createMedia(item, alt) {
-  const type = item?.type || "image";
-  const mediaUrl = item?.url?.trim();
-  const url =
-    mediaUrl && !mediaUrl.includes("/") ? `Assets/Work/${mediaUrl}` : mediaUrl;
-  const caption = item?.caption || alt;
-  if (!url) return placeholder(type, caption);
-
-  const node = el(type === "video" ? "video" : "img");
-  node.addEventListener("error", () =>
-    node.replaceWith(placeholder(type, caption)),
-  );
-  if (type === "video") {
-    node.controls = true;
-    node.playsInline = true;
-    node.preload = "metadata";
-    node.setAttribute("aria-label", caption);
-  } else {
-    node.alt = caption;
-    node.loading = "lazy";
-  }
-  node.src = url;
-  return node;
-}
 
 function renderGallery() {
-  if (!worksTrack) return;
-  worksTrack.replaceChildren();
+  const track = document.querySelector(".gallery-track");
+  if (!track) return;
 
-  projects.forEach((project, index) => {
-    const slide = el("article", "gallery-slide");
+  track.replaceChildren();
+
+  galleryItems.forEach((item, index) => {
+    const slide = document.createElement("article");
+    slide.className = "gallery-slide";
     slide.setAttribute("role", "group");
     slide.setAttribute("aria-roledescription", "شريحة");
-    slide.setAttribute("aria-label", `${index + 1} من ${projects.length}`);
+    slide.setAttribute("aria-label", `${index + 1} من ${galleryItems.length}`);
+    slide.setAttribute("aria-hidden", String(index !== galleryIndex));
 
-    const card = el("div", "project-card");
-    const media = el("div", "gallery-media");
-    media.append(createMedia(project.media, project.title));
+    const media = document.createElement("div");
+    media.className = "gallery-media";
 
-    const details = el("div", "gallery-details");
-    const more = el("button", "project-more");
-    more.type = "button";
-    more.dataset.project = project.id;
-    more.setAttribute("aria-label", `اكتشف المشروع: ${project.title}`);
-    more.append(el("span", "", "اكتشف المشروع"), icon("arrow-left"));
-    more.addEventListener("click", () => openProject(project.id));
-    details.append(
-      el("h3", "gallery-title", project.title),
-      el("p", "gallery-description", project.summary),
-      more,
-    );
+    if (!item.url || item.url.startsWith("GALLERY_")) {
+      const placeholder = document.createElement("div");
+      placeholder.className = "gallery-placeholder";
+      const icon = document.createElement("i");
+      icon.className = `fas fa-${item.type === "video" ? "video" : "image"}`;
+      icon.setAttribute("aria-hidden", "true");
+      const label = document.createElement("span");
+      label.textContent = item.title;
+      const hint = document.createElement("small");
+      hint.textContent = `أضف رابط ${item.type === "video" ? "الفيديو" : "الصورة"} عند جاهزيته`;
+      placeholder.append(icon, label, hint);
+      media.append(placeholder);
+     } else if (item.type === "video") {
+  const iframe = document.createElement("iframe");
+  const fileId = item.url.match(/\/d\/([^/]+)/)?.[1];
 
-    card.append(media, details);
-    slide.append(card);
-    worksTrack.append(slide);
+  iframe.src = `https://drive.google.com/file/d/${fileId}/preview`;
+  iframe.allow = "autoplay; fullscreen";
+  iframe.allowFullscreen = true;
+  iframe.setAttribute("title", item.title);
+  media.append(iframe);
+}else {
+      const image = document.createElement("img");
+      image.src = item.url;
+      image.alt = item.title;
+      media.append(image);
+    }
+
+    const details = document.createElement("div");
+    details.className = "gallery-details";
+    const title = document.createElement("h3");
+    title.className = "gallery-title";
+    title.textContent = item.title;
+    const description = document.createElement("p");
+    description.className = "gallery-description";
+    description.textContent = item.description;
+    details.append(title, description);
+    slide.append(media, details);
+    track.append(slide);
   });
 
   updateGallery();
 }
 
-// 3 cards on desktop, 2 on tablets, 1 on phones (set in CSS).
-const galleryVisible = () =>
-  Number.parseInt(
-    getComputedStyle(worksViewport).getPropertyValue("--works-visible"),
-    10,
-  ) || 3;
-const galleryMaxIndex = () => Math.max(0, projects.length - galleryVisible());
-
 function updateGallery() {
-  if (!worksTrack) return;
-  const visible = galleryVisible();
-  galleryIndex = Math.min(galleryIndex, galleryMaxIndex());
-  worksTrack.style.setProperty("--gallery-index", galleryIndex);
-  worksTrack.querySelectorAll(".gallery-slide").forEach((slide, index) => {
-    const isShown = index >= galleryIndex && index < galleryIndex + visible;
-    slide.setAttribute("aria-hidden", String(!isShown));
-    slide.inert = !isShown;
-    if (!isShown) slide.querySelectorAll("video").forEach((v) => v.pause());
+  const track = document.querySelector(".gallery-track");
+  if (!track) return;
+  track.style.setProperty("--gallery-index", galleryIndex);
+  track.querySelectorAll(".gallery-slide").forEach((slide, index) => {
+    const isActive = index === galleryIndex;
+    slide.setAttribute("aria-hidden", String(!isActive));
+    slide.inert = !isActive;
+    slide.querySelectorAll("video").forEach((video) => {
+      if (!isActive) video.pause();
+    });
   });
 }
 
 function moveGallery(direction) {
-  const positions = galleryMaxIndex() + 1;
-  galleryIndex = (galleryIndex + direction + positions) % positions;
+  if (!galleryItems.length) return;
+  galleryIndex =
+    (galleryIndex + direction + galleryItems.length) % galleryItems.length;
   updateGallery();
 }
 
@@ -341,162 +354,29 @@ document
 document
   .querySelector(".gallery-next")
   ?.addEventListener("click", () => moveGallery(1));
-window.addEventListener("resize", updateGallery);
 renderGallery();
 
-// Touch swipe. The track is RTL: dragging right brings in the next card.
+const galleryViewport = document.querySelector(".gallery-viewport");
 let galleryStartX = 0;
 let galleryStartY = 0;
 let galleryTracking = false;
-worksViewport?.addEventListener("pointerdown", (event) => {
+galleryViewport?.addEventListener("pointerdown", (event) => {
   if (event.pointerType === "mouse") return;
   galleryStartX = event.clientX;
   galleryStartY = event.clientY;
   galleryTracking = true;
 });
-worksViewport?.addEventListener("pointerup", (event) => {
+galleryViewport?.addEventListener("pointerup", (event) => {
   if (!galleryTracking) return;
   galleryTracking = false;
   const dx = event.clientX - galleryStartX;
   const dy = event.clientY - galleryStartY;
   if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-    moveGallery(dx > 0 ? 1 : -1);
+    moveGallery(dx < 0 ? 1 : -1);
   }
 });
-worksViewport?.addEventListener("pointercancel", () => {
+galleryViewport?.addEventListener("pointercancel", () => {
   galleryTracking = false;
-});
-
-// ---------- Project details view ----------
-const sectionRenderers = {
-  text: (data) => data.paragraphs.map((text) => el("p", "", text)),
-  list: (data) => {
-    const list = el("ul", "detail-list");
-    data.items.forEach((text) => list.append(el("li", "", text)));
-    return [list];
-  },
-  cards: (data) => {
-    const grid = el("ul", "detail-cards");
-    data.items.forEach((item) => {
-      const card = el("li");
-      card.append(icon(item.icon || "star"), el("strong", "", item.name));
-      if (item.text) card.append(el("span", "", item.text));
-      grid.append(card);
-    });
-    return [grid];
-  },
-  steps: (data) => {
-    const list = el("ol", "detail-steps");
-    data.items.forEach((item) => {
-      const step = el("li");
-      const copy = el("div");
-      copy.append(el("strong", "", item.name));
-      if (item.text) copy.append(el("p", "", item.text));
-      step.append(copy);
-      list.append(step);
-    });
-    return [list];
-  },
-  dimensions: (data) => {
-    const wrap = el("div", "detail-dimensions");
-    data.items.forEach((item) => {
-      const box = el("div", "detail-dimension");
-      const list = el("ul", "detail-list");
-      item.points.forEach((text) => list.append(el("li", "", text)));
-      box.append(el("h3", "", item.name), list);
-      wrap.append(box);
-    });
-    return [wrap];
-  },
-};
-
-function renderSection(data) {
-  if (data.type === "highlight") {
-    const note = el("aside", "detail-highlight");
-    note.append(el("strong", "", data.label), el("p", "", data.text));
-    return note;
-  }
-  const section = el("section", "detail-section");
-  section.append(el("h2", "", data.title));
-  if (data.lead) section.append(el("p", "", data.lead));
-  section.append(...(sectionRenderers[data.type]?.(data) || []));
-  return section;
-}
-
-function renderProject(project) {
-  const root = document.querySelector(".project-content");
-  if (!root) return;
-
-  const header = el("header", "project-header");
-  const title = el("h1", "", project.title);
-  title.tabIndex = -1;
-  header.append(title, el("p", "project-intro", project.intro));
-
-  const hero = el("div", "project-hero");
-  hero.append(createMedia(project.media, project.title));
-
-  const body = el("div", "project-body");
-  (project.sections || []).forEach((data) => body.append(renderSection(data)));
-
-  root.replaceChildren(header, hero, body);
-}
-
-const projectIdFromHash = () =>
-  window.location.hash.match(/^#project\/([\w-]+)$/)?.[1];
-
-function showProject(id) {
-  const project = projects.find((item) => item.id === id);
-  if (!project) return false;
-  lastProjectId = id;
-  document.querySelectorAll("video").forEach((video) => video.pause());
-  renderProject(project);
-  showView("project", "works");
-  document.title = `${project.title} | مدارك`;
-  document.querySelector(".project-content h1")?.focus({ preventScroll: true });
-  return true;
-}
-
-function openProject(id) {
-  galleryReturnScroll = window.scrollY;
-  history.pushState({ fromGallery: true }, "", `#project/${id}`);
-  showProject(id);
-}
-
-// Return to the gallery at the same card and scroll position.
-function showGallery() {
-  document.querySelectorAll(".project-content video").forEach((v) => v.pause());
-  showScrollSection("works", galleryReturnScroll ?? undefined);
-  const works = document.getElementById("works");
-  works?.classList.add("returning");
-  works?.addEventListener("animationend", (event) => {
-    if (event.target === works) works.classList.remove("returning");
-  });
-  requestAnimationFrame(() => {
-    document
-      .querySelector(`.project-more[data-project="${lastProjectId}"]`)
-      ?.focus({ preventScroll: true });
-  });
-}
-
-document.querySelector(".project-back")?.addEventListener("click", () => {
-  if (history.state?.fromGallery) {
-    history.back();
-  } else {
-    history.replaceState(null, "", "#works");
-    showGallery();
-  }
-});
-
-// Browser back / forward buttons.
-window.addEventListener("popstate", () => {
-  const id = projectIdFromHash();
-  if (id) {
-    showProject(id);
-  } else if (document.querySelector("#project.active")) {
-    window.location.hash === "#welcome"
-      ? showScrollSection("welcome")
-      : showGallery();
-  }
 });
 
 // Services carousel: one-step sliding track, RTL-aware.
@@ -595,6 +475,25 @@ window.addEventListener("popstate", () => {
   render();
 })();
 
+const worksTouchTrack = document.querySelector(".gallery-track");
+if (worksTouchTrack) {
+  let worksStartX = 0;
+  let worksStartY = 0;
+  worksTouchTrack.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse") return;
+    worksStartX = event.clientX;
+    worksStartY = event.clientY;
+  });
+  worksTouchTrack.addEventListener("pointerup", (event) => {
+    if (event.pointerType === "mouse") return;
+    const dx = event.clientX - worksStartX;
+    const dy = event.clientY - worksStartY;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+      moveGallery(dx < 0 ? 1 : -1);
+    }
+  });
+}
+
 const desktopNav = document.querySelector(".desktop-nav");
 if (desktopNav && !desktopNav.querySelector('[data-scroll="newsletters"]')) {
   const servicesLink = document.createElement("button");
@@ -610,6 +509,3 @@ if (desktopNav && !desktopNav.querySelector('[data-scroll="newsletters"]')) {
     desktopNav.querySelector('[data-scroll="news"]'),
   );
 }
-
-// Open a shared project link directly.
-if (projectIdFromHash()) showProject(projectIdFromHash());
